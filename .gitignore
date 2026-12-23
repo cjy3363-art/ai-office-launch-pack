@@ -14,3 +14,5 @@
 
 .vercel/
 __pycache__/
+
+.vercel
