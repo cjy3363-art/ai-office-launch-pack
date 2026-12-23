@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;padding:0;background:#F4EDE3;}
+#stage{width:1280px;height:720px;position:relative;overflow:hidden;background:#F4EDE3;}
+svg{display:block;}
+text{font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;}
+.serif{font-family:"Noto Serif KR","Batang","Malgun Gothic",serif;font-weight:700;}
+</style></head>
+<body><div id="stage"><svg id="sv" width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<script>
+const ESP="#2B1E16", CREAM="#F4EDE3", AMBER="#C8743A", SAGE="#7C8B6F";
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>{x=clamp(x);return 1-Math.pow(1-x,3);};
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+
+function T(x,y,s,size,o={}){
+  const w=o.weight||500, anc=o.anchor||"start", fill=o.fill||ESP, op=o.op===undefined?1:o.op;
+  const cls=o.serif?' class="serif"':'';
+  return `<text x="${x}" y="${y}" font-size="${size}" font-weight="${w}" text-anchor="${anc}" fill="${fill}" fill-opacity="${op}"${cls}>${s}</text>`;
+}
+function R(x,y,w,h,fill,op=1,rx=0){
+  if(h<0){y+=h;h=-h;} if(w<0){x+=w;w=-w;}
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" fill-opacity="${op}" rx="${rx}"/>`;
+}
+function L(x1,y1,x2,y2,c,w=2,dash=""){
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:""}/>`;
+}
+function frame(title,sub,src,subtitle,n){
+  let s="";
+  s+=R(0,0,1280,720,CREAM);
+  s+=R(0,0,1280,8,ESP);
+  s+=T(60,64,title,36,{serif:1,weight:700});
+  s+=T(60,96,sub,18,{fill:SAGE,weight:600});
+  s+=T(1220,64,`${n} / 4`,18,{anchor:"end",fill:AMBER,weight:700});
+  // subtitle bar
+  s+=R(0,586,1280,86,ESP);
+  s+=T(640,642,subtitle,34,{anchor:"middle",fill:CREAM,weight:600});
+  // source
+  s+=T(60,698,src,14,{fill:ESP,op:0.7});
+  return s;
+}
+const SUBS=[
+ [[0,5,"경쟁 디카페인 500ml 판매가"],[5,10,"오픈마켓 13,084원, 자사몰 16,237원"],[10,15,"경쟁 정가 평균은 15,820원입니다"]],
+ [[15,20,"디카페인 리뷰 2,220건 분석"],[20,26,"맛 25.3%, 배송 25.5%, 가격 21.6%"],[26,30,"파손 5.8%, 제거율 표기 3.5%"]],
+ [[30,36,"설문 무차별가는 14,600원"],[36,42,"제안 판매가는 14,900원입니다"],[42,45,"14,900원 비싸다 11.7%, 싸다 10.7%"]],
+ [[45,49,"손익분기는 5,922병입니다"],[49,53,"초도 5,000병은 922병 모자랍니다"],[53,57,"전량 판매해도 -5,246,072원(가정)"],[57,60,"추가 생산이 필요합니다"]]
+];
+function subtitleAt(t,sc){
+  const list=SUBS[sc]; for(const [a,b,s] of list){ if(t>=a&&t<b) return s; }
+  return list[list.length-1][2];
+}
+
+function scene1(lt){
+  const bars=[
+   ["오픈마켓 판매가 평균",13084,ESP],
+   ["종합몰 판매가 평균",14521,ESP],
+   ["자사몰 판매가 평균",16237,ESP],
+   ["경쟁 정가 평균(5개 제품)",15820,SAGE]];
+  const base=500, top=190, max=18000, bw=170, gap=70, x0=130;
+  let s=L(100,base,1180,base,ESP,2);
+  s+=T(100,170,"원 / 500ml (배송비 제외 판매가, 0원부터 표시)",16,{fill:ESP,op:0.7});
+  bars.forEach((b,i)=>{
+    const p=ease(seg(lt,0.6+i*0.9,2.6+i*0.9));
+    const h=(base-top)*b[1]/max*p;
+    const x=x0+i*(bw+gap);
+    s+=R(x,base,bw,-h,b[2],1,4);
+    s+=T(x+bw/2,base-h-12,fmt(b[1]*p)+"원",30,{anchor:"middle",weight:800,fill:i==3?SAGE:AMBER,op:clamp(p*2)});
+    s+=T(x+bw/2,base+30,b[0],17,{anchor:"middle",weight:600});
+  });
+  return s;
+}
+function scene2(lt){
+  const rows=[
+   ["배송 지연·아이스팩 녹음",567,25.5,AMBER],
+   ["맛이 연하다·밍밍하다",562,25.3,AMBER],
+   ["가격이 비싸다",479,21.6,ESP],
+   ["뚜껑 새거나 박스 젖음",129,5.8,SAGE],
+   ["제거율 표기 없어 불안",78,3.5,SAGE]];
+  let s=T(60,150,"디카페인 리뷰 2,220건 중 불만 주제 언급 비율 (한 리뷰에 여러 주제 가능)",18,{op:0.7});
+  rows.forEach((r,i)=>{
+    const y=185+i*74;
+    const p=ease(seg(lt,0.6+i*0.8,2.8+i*0.8));
+    const w=r[2]/30*600*p;
+    s+=T(60,y+34,r[0],24,{weight:600});
+    s+=R(350,y,w,48,r[3],1,4);
+    s+=T(350+w+14,y+34,`${(r[2]*p).toFixed(1)}%  (${fmt(r[1]*p)}건)`,26,{weight:800,fill:AMBER,op:clamp(p*2)});
+  });
+  return s;
+}
+function scene3(lt){
+  const lo=9000, hi=21000, X0=100, X1=1180;
+  const px=v=>X0+(v-lo)/(hi-lo)*(X1-X0);
+  const ay=380;
+  let s="";
+  const pb=ease(seg(lt,0.4,2.0));
+  // acceptable band PMC..PME
+  s+=R(px(10600),ay-34,(px(20000)-px(10600))*pb,68,SAGE,0.28,6);
+  s+=L(X0,ay,X1,ay,ESP,3);
+  const pts=[
+   ["하한 10,600원",10600,"b",""],
+   ["최적가 13,500원",13500,"a",""],
+   ["무차별가 14,600원",14600,"b",""],
+   ["상한 20,000원",20000,"b",""]];
+  pts.forEach((q,i)=>{
+    const p=ease(seg(lt,2+i*0.9,3+i*0.9));
+    const x=px(q[1]);
+    s+=L(x,ay-26*p,x,ay+26*p,ESP,4);
+    const above=q[2]=="a";
+    s+=T(x,above?ay-72:ay+64,q[0],20,{anchor:"middle",weight:700,op:p});
+  });
+  // proposed
+  const pp=ease(seg(lt,6.5,8));
+  const xp=px(14900);
+  s+=`<polygon points="${xp},${ay-34} ${xp-12},${ay-58} ${xp+12},${ay-58}" fill="${AMBER}" fill-opacity="${pp}"/>`;
+  s+=L(xp,ay-58,xp,ay-120*pp-58+0,AMBER,3);
+  s+=R(xp-130,ay-190,260,56,AMBER,pp,8);
+  s+=T(xp,ay-152,"제안 판매가 14,900원",24,{anchor:"middle",weight:800,fill:CREAM,op:pp});
+  // cards
+  const c=ease(seg(lt,10,12));
+  s+=R(240,484,360,84,ESP,c,8);
+  s+=R(680,484,360,84,ESP,c,8);
+  s+=T(420,518,"14,900원을 비싸다고 느낌",18,{anchor:"middle",fill:CREAM,op:c});
+  s+=T(420,553,"11.7%",32,{anchor:"middle",fill:"#E8A06A",weight:800,op:c});
+  s+=T(860,518,"14,900원을 싸다고 느낌",18,{anchor:"middle",fill:CREAM,op:c});
+  s+=T(860,553,"10.7%",32,{anchor:"middle",fill:"#E8A06A",weight:800,op:c});
+  s+=T(60,150,"500ml 기준, 원 (Van Westendorp 가격 민감도) · 녹색 음영 = 수용 가격대 10,600~20,000원",18,{op:0.7});
+  return s;
+}
+function scene4(lt){
+  const gx0=150, gx1=1060, xmax=6500;
+  const fixed=33723000, yTop=3000000;
+  const gy0=170, gy1=520; // top..bottom
+  const X=b=>gx0+b/xmax*(gx1-gx0);
+  const Y=v=>gy0+(yTop-v)/(yTop+fixed)*(gy1-gy0);
+  const slope=5695.39;
+  let s="";
+  s+=T(60,150,"누적 손익(원), 직선 근사 · 병당 가중 기여이익 5,695원 · 고정비 합계 33,723,000원",18,{op:0.7});
+  // zero line
+  s+=L(gx0,Y(0),gx1,Y(0),ESP,2,"6 6");
+  s+=T(gx0-12,Y(0)+6,"0",20,{anchor:"end",weight:700});
+  s+=L(gx0,gy0,gx0,gy1,ESP,2);
+  s+=L(gx0,gy1,gx1,gy1,ESP,1,"");
+  // x ticks
+  s+=T(X(0),gy1+26,"0병",16,{anchor:"middle"});
+  s+=T(X(5000),gy1+26,"5,000병",16,{anchor:"middle",weight:700});
+  s+=T(X(5922),gy1+26,"5,922병",16,{anchor:"middle",weight:700,fill:AMBER});
+  // line draw 0..5922 during 1..7
+  const p=ease(seg(lt,1,7));
+  const b=5922*p;
+  const v=-fixed+slope*b;
+  s+=`<polyline points="${X(0)},${Y(-fixed)} ${X(b)},${Y(Math.min(v,0))}" fill="none" stroke="${AMBER}" stroke-width="6" stroke-linecap="round"/>`;
+  s+=`<circle cx="${X(0)}" cy="${Y(-fixed)}" r="7" fill="${AMBER}"/>`;
+  s+=T(X(0)+16,Y(-fixed)-10,"시작: 고정비 -33,723,000원",18,{weight:700});
+  // 5,000 marker
+  const m=ease(seg(lt,7,8.5));
+  if(m>0){
+    const y5=Y(-5246072);
+    s+=L(X(5000),y5,X(5000),gy1,SAGE,3,"5 5");
+    s+=`<circle cx="${X(5000)}" cy="${y5}" r="${10*m}" fill="${SAGE}"/>`;
+    s+=T(X(5000)+16,y5+50,"초도 5,000병 전량 판매(가정)",18,{anchor:"start",weight:700,op:m});
+    s+=T(X(5000)+16,y5+80,"영업손익 -5,246,072원",24,{anchor:"start",weight:800,fill:AMBER,op:m});
+  }
+  // gap
+  const g=ease(seg(lt,9,11));
+  if(g>0){
+    s+=R(X(5000),Y(0)-40,(X(5922)-X(5000))*g,40,AMBER,0.35,0);
+    const o=g;
+    s+=`<circle cx="${X(5922)}" cy="${Y(0)}" r="${10*g}" fill="${AMBER}"/>`;
+    s+=T(X(5922)+18,Y(0)+40,"손익분기 5,922병",22,{weight:800,fill:AMBER,op:o});
+    s+=T(X(5922)+18,Y(0)+68,"초도보다 922병 부족",22,{weight:800,op:o});
+  }
+  const n=ease(seg(lt,11.5,13));
+  s+=T(1220,566-0,"",1);
+  return s;
+}
+const SC=[
+ {t:"경쟁 디카페인 가격",s:"오픈마켓·종합몰·자사몰 판매가 평균과 경쟁 정가 평균",src:"출처: 자료/경쟁제품_가격추적.csv (디카페인 500ml, 2026-07-01~10-28, 근거숫자.json)",f:scene1},
+ {t:"리뷰 불만 유형",s:"디카페인 리뷰 불만 주제별 언급 비율",src:"출처: 자료/경쟁제품_리뷰.csv (디카페인 2,220건, 2026-05-02~10-28, 근거숫자.json)",f:scene2},
+ {t:"설문 수용 가격과 제안 판매가",s:"고객 설문 가격 민감도와 제안 판매가 14,900원",src:"출처: 자료/고객설문_응답.csv (n=1,200, 2026-11-03~11-12) · 근거숫자.json proposed_price",f:scene3},
+ {t:"손익분기와 초도 생산",s:"누적 손익이 0을 넘는 병수와 초도 5,000병의 차이",src:"출처: 재무요약.json 손익분기·첫3개월_손익 (손익표.xlsx). 5,000병 전량 판매와 채널 비중 55/15/30은 가정",f:scene4}
+];
+SC[0].s="오픈마켓·종합몰·자사몰 판매가 평균과 경쟁 정가 평균";
+function draw(t){
+  t=clamp(t,0,59.999);
+  const sc=Math.min(3,Math.floor(t/15)); const lt=t-sc*15;
+  const d=SC[sc];
+  let s=frame(d.t,d.s,d.src,subtitleAt(t,sc),sc+1);
+  // content fade in/out
+  const fade=clamp(lt/0.4)*(sc==3?1:clamp((15-lt)/0.4));
+  s+=`<g opacity="${fade}">${d.f(lt)}</g>`;
+  document.getElementById("sv").innerHTML=s;
+}
+window.draw=draw; draw(0);
+</script></body></html>
