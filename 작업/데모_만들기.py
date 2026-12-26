@@ -142,6 +142,11 @@ BANNER = ('<div style="position:fixed;left:50%;bottom:14px;transform:translateX(
 
 html = (OFFICE / "office.html").read_text(encoding="utf-8")
 assert html.count("<body>") == 1 and html.count("<script>") == 1
+# 이 PC 사무실에서만 쓰는 얼굴 그림 덧그리기는 데모에서 뺀다(얼굴 파일은 올리지 않으므로 기본 아바타가 보인다)
+FACE = ('${p.id ? `<image href="/files/${encodeURIComponent("사무실")}/${encodeURIComponent("얼굴")}/'
+        '${encodeURIComponent(p.id)}.png" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>` : ""}')
+assert html.count(FACE) == 1
+html = html.replace(FACE, "")
 html = html.replace("<body>", "<body>\n" + BANNER, 1).replace("<script>", SHIM + "<script>", 1)
 (OUT / "index.html").write_text(html, encoding="utf-8")
 print("demo/index.html", len(html), "bytes")
